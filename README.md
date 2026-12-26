@@ -28,3 +28,17 @@
 아이콘 그림은 [Lucide](https://lucide.dev)(ISC 라이선스, © Lucide Icons and Contributors)에서 가져왔어요.
 
 앱을 고친 뒤에는 `sw.js` 의 `CACHE` 이름 끝 숫자를 하나 올리세요(`shopping-list-v4`). 휴대폰은 저장본을 먼저 띄우므로, 새 버전은 올린 뒤 한 번 열었다가 다음에 열 때 보여요.
+
+## 쇼핑 목록 백업·복원과 앱별 캐시 분리
+
+구매 기록에서 목록과 구매 기록 백업을 열어 JSON 파일을 저장합니다. 가져올 때 같은 ID의 기존 기록은 유지합니다. 백업 이후 삭제하거나 구매한 물건이 살 목록에 다시 나타날 수 있습니다. 파일에 구매 내역과 링크가 포함되므로 안전한 곳에 보관하세요. 1,500건 자동 삭제를 없앴으나 브라우저 저장 공간에는 제한이 있습니다. 앱 업데이트 시 쇼핑 리스트 캐시만 정리합니다.
+
+### 모바일 동작 확인
+
+저장소 루트에서 Python과 Chromium으로 실행합니다.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/mobile.py
+```
