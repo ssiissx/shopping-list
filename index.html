@@ -243,6 +243,20 @@ main.col{padding-top:4px;padding-bottom:calc(var(--composer-h) + 28px)}
 .toast-act{margin-left:auto;padding:2px;border:0;background:none;color:#3F5C00;font-weight:800;white-space:nowrap}
 
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+.empty .grocery{width:min(170px,43vw);margin:0 auto 12px;display:block}
+.empty h2{font-size:1.45rem;letter-spacing:-.04em}
+.empty .tips{margin-top:28px;border:1px solid var(--field);border-radius:22px;padding:2px 16px;background:var(--field)}
+.empty .tips li{padding:15px 0;background:none;border-radius:0;line-height:1.55;word-break:keep-all}
+.empty .tips li+li{border-top:1px solid #8883;margin:0}
+#histPage details{border-radius:16px;background:var(--field);padding:6px 16px}
+#histPage details .pill-btn{border:1px solid var(--soft);height:42px}
+#backupStatus{font-size:.9rem;margin:12px 0;line-height:1.6}
+@media(max-height:700px){.empty .grocery{width:100px}.empty{padding-top:10px}.empty .tips{margin-top:14px}}
+
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
@@ -720,7 +734,7 @@ main.col{padding-top:4px;padding-bottom:calc(var(--composer-h) + 28px)}
   function emptyState(){
     const tip = (ic, text) => el("li", null, icon(ic), el("span", { text }));
     return el("div", { class: "empty" },
-      el("div", { class: "badge", html: I.bag }),
+      el("div", { class: "grocery", html: '<svg class="art" viewBox="0 0 160 130" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="79" cy="115" rx="66" ry="6" fill="#000" opacity=".35"/><g transform="rotate(-24 57 55)"><rect x="42" y="6" width="25" height="86" rx="13" fill="#ffb656"/><path d="M43 25l15-5M43 39l15-5M43 53l15-5" stroke="#dd792d" stroke-width="4" stroke-linecap="round"/></g><path fill="#4b9b69" d="M87 63Q59 40 79 9Q105 25 87 63M93 57Q94 12 132 21Q128 45 93 57"/><circle cx="106" cy="51" r="18" fill="#ff7866"/><path d="M100 36l8-9" stroke="#dedda9" stroke-width="3"/><path d="M24 46h111l-12 66H37Z" fill="#94bd42"/><path d="M24 46h91l-8 66H37Z" fill="#d5fc68"/><path d="M50 57q0 46 39 1" stroke="#24301b" stroke-width="5" stroke-linecap="round"/><path fill="#f8ffd6" d="M140 4l3 10 9 3-9 3-3 10-3-10-9-3 9-3zM14 62l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg>' }),
       el("h2", { text: data.history.length ? "다 샀어요" : "살 것을 적어 보세요" }),
       el("p", { text: data.history.length ? "산 것은 오른쪽 위 ‘기록’에 언제·어디서 샀는지 남아 있어요." : "아래 칸에 적으면 날짜별로 정리돼요." }),
       data.history.length ? null : el("ul", { class: "tips" },
