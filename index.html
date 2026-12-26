@@ -283,6 +283,16 @@ main.col{padding-top:4px;padding-bottom:calc(var(--composer-h) + 28px)}
   </header>
   <div class="col page-body">
     <h1 id="histTitle">구매 기록</h1>
+    <details style="margin:0 0 18px">
+      <summary style="cursor:pointer;padding:10px 0">목록과 구매 기록 백업</summary>
+      <p style="font-size:.9rem;line-height:1.6">살 물건과 구매 기록을 파일로 보관하세요. 가져올 때는 같은 ID의 기존 기록을 유지하고 빠진 항목만 추가해요.</p>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="pill-btn" id="backup">파일로 저장</button>
+        <button class="pill-btn" id="restore">가져오기</button>
+        <input type="file" id="backupFile" accept=".json,application/json" hidden>
+      </div>
+      <p role="status" id="backupStatus"></p>
+    </details>
     <label class="search"><span id="searchIcon"></span><span class="sr">구매 기록에서 찾기</span>
       <input id="histQ" type="search" placeholder="이름이나 가게로 찾기" enterkeyhint="search" autocomplete="off">
     </label>
@@ -309,7 +319,7 @@ main.col{padding-top:4px;padding-bottom:calc(var(--composer-h) + 28px)}
 
   const STORE_KEY = "shopping-list-v2";
   const OLD_KEY = "shopping-list-v1";   // 첫 버전 저장본. 처음 열 때 한 번 옮겨 오고 지우지는 않는다.
-  const HIST_MAX = 1500;
+
 
   // 링크 주소 → 가게 이름. 위에서부터 맞춰 보므로 더 구체적인 주소를 앞에 둔다. 끝이 "."이면 그 글자가 들어 있기만 하면 된다.
   const SHOPS = [
@@ -477,11 +487,66 @@ main.col{padding-top:4px;padding-bottom:calc(var(--composer-h) + 28px)}
   }
   const data = load();
   function save(){
-    if (data.history.length > HIST_MAX) data.history.length = HIST_MAX;
+
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
     catch (e) { notice.textContent = "이 브라우저에서는 저장이 안 돼서, 창을 닫으면 목록이 사라져요."; notice.hidden = false; }
   }
-  save();
+  // 기존 데이터는 사용자가 직접 변경할 때만 다시 쓴다.
+  $("backup").onclick = () => {
+    const file = new Blob([JSON.stringify({app: STORE_KEY, data})], {type: "application/json"});
+    const link = document.createElement("a");
+    link.download = "shopping-" + today() + ".json";
+    link.href = URL.createObjectURL(file);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  };
+  function validateRow(row, history){
+    const validTime = t => Number.isFinite(t) && Math.abs(t) <= 8640000000000000;
+    const date = history ? row.listDate : row.date;
+    if (!["name", "store", "unit", "link", "id"].every(k => typeof row[k] === "string")
+        || !row.id || (row.link && !/^https?:\/\//i.test(row.link))
+        || (date != null && (typeof date !== "string" || (date && !/^\d{4}-\d{2}-\d{2}$/.test(date))))
+        || !Number.isFinite(row.price) || row.price < 0
+        || !Number.isFinite(row.qty) || row.qty < 1
+        || !validTime(history ? row.at : row.addedAt)
+        || (row.addedAt != null && !validTime(row.addedAt))) throw Error();
+    const {id, name, store, unit, link, qty, price, addedAt} = row;
+    const common = {id, name, store, unit, link, qty, price, addedAt};
+    return history ? {...common, at: row.at, listDate: date || ""} : {...common, date: date || ""};
+  }
+  $("restore").onclick = () => $("backupFile").click();
+  $("backupFile").onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = "";
+    const status = $("backupStatus");
+    try {
+      if (file.size > 20 * 1024 * 1024) throw Error();
+      const backup = JSON.parse(await file.text());
+      if (backup.app !== STORE_KEY || backup.data.v !== 2) throw Error();
+      function missing(key){
+        const ids = new Set(data[key].map(row => row.id));
+        return backup.data[key].map(row => validateRow(row, key === "history")).filter(row => {
+          if (ids.has(row.id)) return false;
+          ids.add(row.id);
+          return true;
+        });
+      }
+      const items = missing("items"), history = missing("history");
+      if (!items.length && !history.length) {
+        status.textContent = "새로 가져올 기록이 없어요.";
+        return;
+      }
+      if (!confirm(`살 물건 ${items.length}개와 구매 기록 ${history.length}건을 추가할까요?`)) return;
+      const merged = {v: 2, items: data.items.concat(items),
+        history: data.history.concat(history).sort((a, b) => b.at - a.at)};
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(merged)); }
+      catch { status.textContent = "저장 공간을 확인해 주세요. 기존 기록은 그대로예요."; return; }
+      location.reload();
+    } catch {
+      status.textContent = "쇼핑 리스트에서 저장한 JSON 파일인지 확인해 주세요.";
+    }
+  };
 
   const ui = { store: "", addDate: "", composing: false, flashId: "" };
   const findItem = id => data.items.find(i => i.id === id);
